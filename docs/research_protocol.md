@@ -1,54 +1,56 @@
-# Research protocol: v1 (H1 and H2)
+# Research protocol · US equity amendment
 
-**Status:** draft for owner sign-off. Once signed off, it is frozen. After that, changes are amendments dated in [`decision_log.md`](decision_log.md) **before** any affected result is seen.
+**Proposed for pilot review.** The quality screen is frozen in [the pilot config](../configs/hf_pilot.toml). Empirical objectives, features, splits and inference require review before an empirical run. Log amendments before inspecting affected predictions in the [decision log](decision_log.md).
 
-## Question
+| Hypothesis | Estimand |
+|---|---|
+| H1 · Model ageing | How out-of-sample zero-mean R² changes with trading sessions elapsed since a frozen fit. |
+| H2 · Matched adaptation | Zero-mean R² of incremental RLS minus periodic refitting of the same exponentially discounted linear model, on the same observations and information clock. |
 
-Under non-stationary financial market conditions, when does adapting a predictive model to newly released observations improve out-of-sample performance relative to static and periodically retrained models, and what does the adaptation cost to compute?
+H1 is the first reported result. H2 proceeds regardless of H1. Positive, negative and inconclusive results receive the same reporting and diagnostic checks. The study concerns prediction and adaptation under distribution shift. Trading profitability, reinforcement learning, BOCPD, additional model families, dashboard and manuscript are outside this amendment.
 
-## Hypotheses
+## Data and fixed panel
 
-| ID | Statement | Role |
+Screen 48 established US equities and ETFs across 11 equity sectors using only 2024 core sessions and the frozen thresholds. Freeze every qualifying ticker, with a target size of 30–48 names, at least eight equity sectors and at least three ETFs. Publish membership and omissions with the pilot before fitting models. If the panel falls short, stop and review the screen before any performance work. The catalog and the purposive candidate list lack point-in-time membership and can favour present-day survivors. Carry the frozen panel through all phases and report unavailable or delisted names and missing intervals. Inference is conditional on the panel and observed outcomes.
+
+The price and volume fields reflect IEX activity. Data quality and eligibility measure venue-specific coverage, and may vary with exchange routing, market conditions and asset type. Volumes have no role as predictive features, inference weights, market-wide liquidity, or signed order flow. IEX prices can differ from consolidated prices. No market-wide representativeness, execution or profitability claims follow.
+
+## Sampling, features and target
+
+Use validated provider **Raw** 1-minute bars on the NYSE core schedule. Build left-closed bins `[t−5m, t)` stamped with their right edge `t`, retaining coverage/staleness metadata for diagnostics. Use the last observed price inside each bin as its close, so an empty bin stays missing. Use causal OHLC validation, source and timestamp checks, deterministic duplicate handling and the same close rule for both target endpoints. No observations are carried forward. Features proposed for development are backward log returns over 5, 15 and 30 minutes, 30-minute realized variation from 5-minute returns, and minutes since session open. A lookback-dependent feature requires all the consecutive expected bins in its window and stays within its session. Score all models on the same complete, matured rows. Report eligible, forecasted and scored rows by ticker, session and time of day, including missing features and outcomes. Repeat the primary analysis as a sensitivity with both endpoint prices from their terminal one-minute bars.
+
+The target is `log(C[t+30m] / C[t])`, with both bins observed in the same core session. The final bin may end at the session close. Missing endpoints or cross-session horizons produce undefined targets. These are split-adjusted price returns. Cash distributions and spin-offs can affect the price series. Keep overnight returns out of the model. See the [information contract](information_contract.md) for exact availability.
+
+## Chronological design
+
+Dates below are half-open NYSE session ranges. The 2024 quality window can also seed the initial fit. Development uses expanding initial training and three rolling-origin evaluation periods. Session dates, calendar version, guardrails and eligible membership freeze before empirical evaluation.
+
+| Fold | Initial training | Evaluation |
 |---|---|---|
-| **H1** | Out-of-sample performance of a frozen model changes with time since training (model ageing). | First reported result. **Not** a prerequisite for H2. |
-| **H2** | Within the same model family, incremental adaptation (RLS) changes out-of-sample R²_w relative to periodic retraining. | **Primary confirmatory test.** |
+| Dev 1 | 2024-01-01 to 2025-01-01 | 2025-01-01 to 2025-07-01 |
+| Dev 2 | 2024-01-01 to 2025-07-01 | 2025-07-01 to 2026-01-01 |
+| Dev 3 | 2024-01-01 to 2026-01-01 | 2026-01-01 to 2026-04-01 |
+| Final locked fold | 2024-01-01 to 2026-04-01 | 2026-04-01 to 2026-10-01 |
 
-H2 is run as specified whatever H1 shows. Adaptation could help in particular periods even if aggregate ageing isn't detectable. "No difference" and "adaptation is worse" are valid outcomes, reported with the same prominence.
+At every split boundary, require initial training rows to have both origin and actual maturity strictly before the evaluation boundary. Purge labels whose target window touches or crosses the split. Require evaluation labels to mature within the evaluation window. Same-session horizons already prohibit transit across a session boundary, but test the purge independently at an intraday boundary. The earlier integer-date scaffold in [configs/splits.toml](../configs/splits.toml) stays locked and is for legacy tests. This PR creates no empirical holdout entry point.
 
-Out of v1 scope: regime-specific adaptation, ensembles, neural networks, architecture search, API and serving infrastructure, and the academic manuscript.
+## Model policies and inference
 
-## Models
+| Family | Policies |
+|---|---|
+| Zero | Common reference predictor. |
+| Ridge | Static and periodic refits. |
+| Recursive Least Squares (RLS) | Static, periodic fit of the same discounted objective, and incremental updates. Primary H2 pair. |
+| LightGBM | Static and periodic refits. Nonlinear comparator. |
 
-| Family | Policies | Purpose |
-|---|---|---|
-| Zero | — | Reference (R²_w = 0 by construction) |
-| Ridge (weighted) | static, expanding, rolling | Linear baseline |
-| **RLS with exponential forgetting** | static (λ = 1, frozen), periodic refit, **incremental** | **Primary matched-family H2 comparison** |
-| LightGBM | static, expanding, rolling | Strong nonlinear comparator. There is no artificial "online" variant. |
+H2 uses the same causal features, ridge penalty, discount schedule, initial state, unit row weights and matched as-of history. Verify that the two implementations agree when fit to the same mature observations. Their update schedule is the planned difference. Discount once per nonempty released timestamp batch, with whole timestamp batches counted together. Select any hyperparameters including the discount, periodic cadence and fixed preprocessing on development only. Freeze them before the confirmatory run.
 
-The forgetting factor λ, the ridge α, the rolling window and the retrain interval are chosen on the **development folds only** and frozen before the holdout.
+Use the existing zero-mean R² with unit weights, `1 − Σ(y−ŷ)² / Σy²`. For H2 divide the sum of paired session SSE improvements by the common summed target energy. Resample contiguous trading-session blocks, keeping all observations, symbols and both policies together across each sampled session. Preserve scheduled positions for empty sessions, with zero sufficient statistics. Report session coverage and reject undefined bootstrap denominators. Predeclare a five-session primary block and 1-, 10- and 20-session sensitivity blocks with 4,999 draws. Report the point estimate and 95% percentile interval. Call adaptation beneficial only if the primary interval lies above zero. Intervals describe conditional evaluation-period uncertainty, with seed sensitivity separate. Report forecast and update latency as engineering measures alongside accuracy.
 
-## Metric and inference
+For H1 propose staggered frozen fit cutoffs every 10 scheduled sessions and age buckets 1–10, 11–20, 21–40 and 41–60 trading sessions. Give frozen cutoffs comparable forward windows. For contrasts use overlapping evaluation dates and eligible rows wherever both age groups have forecasts, average within each row and age bucket across eligible snapshots, then aggregate SSE and target energy. Resample whole contiguous evaluation sessions jointly across age groups and frozen snapshots. Report age support, effect sizes and intervals. Estimate a half-life only if the decay is identifiable.
 
-- **Primary metric:** sample-weighted zero-mean R²: `1 − Σ w(y − ŷ)² / Σ w y²`.
-- **Primary estimand (H2):** `ΔR²_w = R²_w(incremental RLS) − R²_w(periodic RLS)` on identical rows under the same information contract. It is computed as `Σ_d D_d / Σ_d E_d`, where `D_d` is the paired daily weighted SSE difference and `E_d` is the shared daily target energy. Daily R² values are never averaged.
-- **Uncertainty:** a moving-block bootstrap over contiguous days of **stored prediction errors**. All symbols in a day are resampled together. No model is retrained inside the bootstrap. Block length is fixed on the development folds before the holdout is seen. This interval reflects evaluation-period uncertainty only. **Training-seed sensitivity** (LightGBM) is a separate, labelled experiment.
-- **Decision rule (H2):** report the point estimate and a 95 % percentile interval. Adaptation is called beneficial only if the interval excludes 0 on the positive side. All other comparisons are exploratory and labelled as such.
-- **H1 estimand:** R²_w by model age (days since the training cutoff), pooled over several cutoffs so that a single bad period isn't mistaken for decay. A half-life is reported only if a decay model is statistically identifiable against a non-parametric alternative.
+## Controls and gate
 
-## Information and evaluation
+The pilot runs only synthetic models. Use known rotating coefficients (gradual ageing), an abrupt coefficient change, stationary coefficients and zero-signal outcomes, with matched periodic/incremental updates, a 30-minute delay, shared session shocks and paired session-block inference. Review variance across seeds, age contrast and whether positive H2 intervals in the clearly identifiable change scenario are accompanied by controls against spurious benefits. See [synthetic results](hf_pilot_controls.md).
 
-- Delayed labels: see [`information_contract.md`](information_contract.md).
-- Prequential evaluation: predict, then observe, then update. Updates affect only later predictions.
-- Splits: [`../configs/splits.toml`](../configs/splits.toml). The holdout stays locked in code until this protocol is frozen. It is then run **once**.
-
-## Completion criteria (v1)
-
-1. The data pipeline is permission-compliant and reproducible.
-2. H1 model-age curves with intervals.
-3. One matched H2 comparison on the locked holdout, with paired intervals.
-4. A replay with correct delayed-label semantics and deterministic restart.
-5. A technical report, a README, one Streamlit research page, and a portfolio case study.
-6. Independent reproduction and confirmed publication permissions.
-
-**Governing rule:** finish v1 before authorising v2. Nothing enters v1 unless it is needed to answer H1 or H2, or to validate their results.
+Accept the pilot once the signed-in Raw/Clean audit, source manifests, corporate-action flags, cohort coverage and reproducible controls can be reviewed. Full model implementation and empirical fitting begin after that decision. The final confirmatory window remains unopened until the research protocol is frozen.

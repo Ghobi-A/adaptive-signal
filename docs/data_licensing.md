@@ -1,32 +1,17 @@
 # Data licensing register
 
-INGESTION_STATUS: BLOCKED
+INGESTION_STATUS: HF_PILOT_ONLY
 
-The line above is read by `adaptive_signal.data.gate`. Real competition data cannot be loaded until the owner changes it to `APPROVED`, and should do so only after every row below is answered from the **official competition rules text**. Permission must not be inferred from other Kaggle competitions.
+Reviewed 30 November 2026. This status applies to the calendar-year 2024 HF Data Library quality pilot in `configs/hf_pilot.toml`. The generic ingestion gate remains closed, including for Jane Street data and full empirical replay.
 
-## Source
+| Source or use | Applicable terms | Project decision |
+|---|---|---|
+| HF Data Library compilation and documentation | CC BY 4.0 under §7, subject to upstream IEX terms. CC BY permits sharing and adaptation, including commercial purposes, within the copyright rights granted. Give appropriate credit, link the licence, retain applicable notices and identify changes. | Cite the compiler and DOI plus access date and file versions. Record local filtering and aggregation in the report. [HF terms §7](https://hfdatalibrary.com/pages/terms) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Provider access and research use | The agreement effective 10 October 2026 covers the service and data. §3 provides them for academic and educational research, including publication of research results, and bars reliance for trading, investment, or live financial operations. §8 requires an account for downloads or the API, protecting credentials and respecting rate limits. The copyright grant and the provider agreement are distinct. | Use verified account exports or the authenticated API for this independent research audit. Keep access credentials private. Research results and original code are the planned portfolio material, subject to a release review. Uses outside research, including a commercial product demo relying on the data, require clarification. [Provider terms §§1, 3, 7–8](https://hfdatalibrary.com/pages/terms) · [API](https://hfdatalibrary.com/pages/api) |
+| Upstream IEX Historical Data | IEX reserves its rights in the underlying data. Terms apply even through a third party. Sharing or providing access requires the exact linked notice below. The terms prohibit unlawful or IEX/SEC rule-breaking use, include indemnity and as-is/liability provisions, and describe IEX information as a reference for IEX activity. | Keep the notice in research outputs. Sharing data would also require notifying recipients of both sets of terms. [IEX terms §§1–8](https://www.iex.io/legal/hist-data-terms) · [HF terms §§6–8](https://hfdatalibrary.com/pages/terms) |
+| Repository, CI and publication | Project code has its own MIT licence. The dataset has separate terms. | Keep source exports, reconstructed data, per-row predictions, weights and keys out of Git. CI uses synthetic inputs. Assess aggregate disclosure and attribution at publication. |
+| Prior Jane Street source | Competition permission was unverified. | Historical scaffold and design record only. Ingestion remains blocked. |
 
-| Field | Value |
-|---|---|
-| Dataset | Jane Street Real-Time Market Data Forecasting (Kaggle, 2024–25) |
-| Rules text | Not yet obtained. It needs a signed-in Kaggle account that has accepted the rules. |
-| Rules version and date | — |
-| Reviewed by and on | — |
+Elkassabgi, Ahmed (2026). *HF Data Library: High-Frequency U.S. Equity Data (1-Minute OHLCV)* [Data set]. Zenodo. [10.5281/zenodo.19501604](https://doi.org/10.5281/zenodo.19501604). The [provider citation page](https://hfdatalibrary.com/pages/cite) identifies [version 1.2](https://doi.org/10.5281/zenodo.23288426). DOI records document the dataset. Daily files can change, so record SHA-256, retrieval date, Raw/Clean version and provider release or change notes alongside each run.
 
-## Questions to answer from the rules
-
-| # | Use | Permitted? | Rule clause (quote ≤ 1 sentence, cite section) |
-|---|---|---|---|
-| 1 | Post-competition independent research | ? | |
-| 2 | A public GitHub repository of original research code (no data) | ? | |
-| 3 | Publishing aggregate statistical findings and charts | ? | |
-| 4 | A public portfolio demonstration for employment purposes | ? | |
-| 5 | Redistributing trained model weights | ? (default: **no**) | |
-| 6 | Any attribution or notice requirement | ? | |
-
-## Standing rules, whatever the answers
-
-- Never commit raw rows, reconstructed datasets, row-level predictions or trained weights unless row 5 explicitly permits it.
-- Public CI and demos run on synthetic data only (`adaptive_signal.synthetic`).
-- `data/` is git-ignored apart from its README.
-- If any answer is "no" or unclear, the repository stays private and the case study describes methods only.
+Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the [IEX Historical Data Terms of Use](https://www.iex.io/legal/hist-data-terms).

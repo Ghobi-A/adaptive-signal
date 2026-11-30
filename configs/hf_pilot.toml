@@ -1,0 +1,57 @@
+# Frozen before reading bar data. Dates refer to America/New_York sessions.
+start = 2024-01-01
+end_exclusive = 2025-01-01
+calendar = "XNYS"
+# Used only when the Parquet timestamp has no zone metadata. Match the
+# provider's 09:30–15:59 labels to New York local time before running.
+naive_timezone = "America/New_York"
+min_session_coverage = 0.99
+min_minute_coverage = 0.50
+min_five_minute_coverage = 0.90
+max_p95_gap_minutes = 20
+min_median_daily_iex_dollar_volume = 2000000
+min_universe = 30
+min_equity_sectors = 8
+min_etfs = 3
+
+# Purposive panel of established large caps and ETFs, spanning all 11 sectors.
+# All candidates that pass the Raw screen enter the proposed fixed panel.
+[candidates]
+"Information technology" = ["AAPL", "MSFT", "NVDA", "AVGO", "AMD"]
+"Communication services" = ["GOOGL", "TMUS", "NFLX", "DIS", "CMCSA"]
+"Consumer discretionary" = ["AMZN", "TSLA", "HD", "MCD"]
+"Consumer staples" = ["WMT", "COST", "PG", "KO"]
+"Financials" = ["JPM", "BAC", "WFC", "GS"]
+"Health care" = ["UNH", "JNJ", "LLY", "PFE"]
+"Energy" = ["XOM", "CVX", "COP", "SLB"]
+"Industrials" = ["CAT", "GE", "BA", "UPS"]
+"Materials" = ["FCX", "NEM", "DOW"]
+"Utilities" = ["NEE", "DUK", "SO"]
+"Real estate" = ["AMT", "PLD", "O"]
+"ETF" = ["SPY", "QQQ", "IWM", "XLF", "XLE"]
+
+# Targets for discontinuity checks. "split" flags adjusted open / previous
+# adjusted close outside 0.75–1.25 for review, not proof of a correct adjustment.
+[[events]]
+ticker = "WMT"
+date = 2024-02-26
+kind = "split"
+source = "https://corporate.walmart.com/news/2024/01/30/walmart-announces-3-for-1-stock-split"
+
+[[events]]
+ticker = "NVDA"
+date = 2024-06-10
+kind = "split"
+source = "https://investor.nvidia.com/files/doc_downloads/2024/06/nvidia-2024-stock-split_faq_investors.pdf"
+
+[[events]]
+ticker = "NVDA"
+date = 2024-06-11
+kind = "cash dividend"
+source = "https://investor.nvidia.com/files/doc_downloads/2024/06/nvidia-2024-stock-split_faq_investors.pdf"
+
+[[events]]
+ticker = "AVGO"
+date = 2024-07-15
+kind = "split"
+source = "https://investors.broadcom.com/static-files/e90fe911-25c9-47eb-afbe-8e763b71eb64"

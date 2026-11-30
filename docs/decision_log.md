@@ -10,3 +10,17 @@ Record every analysis choice, and any later change, **before** seeing its effect
 | 2026-11-30 | Bootstrap stored prediction errors (moving blocks of days), not retraining runs; seed sensitivity is separate | Cost, and it isolates evaluation-period uncertainty | No |
 | 2026-11-30 | Provisional folds in `configs/splits.toml`; holdout days 1499–1698 | Pending the data audit of the actual date range | No |
 | 2026-11-30 | `LABEL_LAG = 1` date_id; no intraday release modelling in v1 | Follows the documented lag files; to be confirmed at ingestion | No |
+
+## US equity amendment
+
+The entries above are historical Jane Street design decisions. They do not govern the HF Data Library study.
+
+| Date | Decision | Reason | Seen predictive results first? |
+|---|---|---|---|
+| 2026-11-30 | Freeze the full 2024 NYSE core-session pilot and the candidate list and quality thresholds in `configs/hf_pilot.toml` before reading any HF Data Library bars | Choose the universe on coverage and venue activity on initial-training dates only | No |
+| 2026-11-30 | Select from locally validated Raw bars. Audit Clean as a diagnostic and use no centred filter in replay | The provider's Clean filter uses future bars | No |
+| 2026-11-30 | Use 5-minute bins and 30-minute price returns, unit observation weights and exact maturity. Use SPY's retrospective absolute open-to-close return only to describe quality by session conditions | Isolate timing, keep venue volume outside features and inference weights, and keep the quality diagnostic out of replay | No |
+| 2026-11-30 | Keep the final empirical holdout locked and validate only with synthetic model comparisons in this PR | Isolate the pilot from the confirmatory study | No |
+| 2026-11-30 | Replace META with TMUS after the public symbol inventory check, before any bars are read | The catalog lists legacy FB but lacks META. TMUS preserves communication-services representation without stitching identifiers | No |
+| 2026-11-30 | Synthetic controls use seeds 17, 29, 43, 59, 71; 160 sessions with 40 warm-up sessions; 6-slot maturity; a refit every 20 sessions; common discount 0.96 per released batch; 5-session bootstrap blocks | Verify the direction and specificity of the procedure using deliberately identifiable controls, with multiple fixed seeds | No |
+| 2026-11-30 | Summarise the median ticker contrast and estimate the average candidate gap-rate difference on higher-move SPY sessions with five-session paired blocks | Keep the condition analysis descriptive, preserve market-day dependence and avoid treating ticker-days as independent | No |
