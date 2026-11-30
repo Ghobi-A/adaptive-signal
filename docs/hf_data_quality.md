@@ -2,7 +2,27 @@
 
 **Review gate.** The pilot covers 252 scheduled NYSE sessions in 2024. This period precedes every proposed development evaluation and the confirmatory holdout. The 48-candidate roster and thresholds were fixed before opening the 1-minute exports. The public catalog covers all 48 final candidates. Meta's legacy FB entry was seeded before its ticker change and the catalog has no META entry, so TMUS replaced it before bar access. This is a catalog observation, not a check of ticker identity continuity within the files. [HF catalog](https://api.hfdatalibrary.com/v1/symbols) · [HF ticker list](https://hfdatalibrary.com/pages/tickers) · [Meta ticker announcement](https://investor.atmeta.com/investor-news/press-release-details/2022/Meta-Platforms-Inc.-to-Change-Ticker-Symbol-to-META-on-June-9/default.aspx).
 
-**Input status.** The first supplied Raw and Clean archives were independently verified as zero-byte files on 30 November 2026. Per-ticker bar results, corporate-action spot checks and an eligible panel are pending usable exports. The public catalog check and the [synthetic controls](hf_pilot_controls.md) are complete. No empirical models or holdout performance have been inspected.
+**Audit status.** Both ZIPs downloaded and verified as readable. The Raw archive contains 47 of the 48 frozen candidates and the Clean archive contains all 48. SPY Raw is the only missing export. The paired audit below covers all 47 complete pairs, spanning 11 equity sectors and four ETFs. Every one passed the frozen Raw screen. The full panel and market-condition comparison remain pending the SPY Raw export.
+
+## Observed quality · 47 paired tickers
+
+| Measure | Raw | Clean |
+|---|---:|---:|
+| Median ticker one-minute coverage | 95.1% | 92.4% |
+| Range of ticker one-minute coverage | 83.0–99.6% | 80.5–96.7% |
+| Minimum ticker five-minute coverage | 99.3% | 98.6% |
+| Maximum ticker 95th-percentile session gap | 7 min | 13 min |
+| Largest single within-session gap | 341 min | 342 min |
+| Rows after scheduled early closes, excluded | 62 | 52 |
+| Duplicate, invalid core, off-minute, backward or non-IEX rows | 0 | 0 |
+
+Every paired ticker had at least one valid print on each of the 252 scheduled sessions. Across both versions, 129,151 valid core minutes appeared only in Raw and zero appeared only in Clean. The largest shared gap was on **23 December 2024**, when the mean Raw gap across tickers hit **87.3%**. The provider documents an incomplete IEX HIST session on that day. June 3 also showed simultaneous gaps (20.2% mean Raw missingness), without an attributed cause here. Keep these gaps explicit and report their effects on forecast and label coverage. [Provider errata](https://hfdatalibrary.com/pages/issues).
+
+All three known split checks (WMT, NVDA, AVGO) showed no large discontinuity in Raw. NVDA and AVGO also passed the same spot check in Clean. WMT Clean lacked a required edge observation. NVDA's cash dividend has observed endpoints in both versions. This check establishes endpoint availability for the dividend, with no inference about the size of its effect.
+
+![Daily mean gap rate in the 47-ticker paired audit](assets/hf_session_gaps.png)
+
+[Per-ticker tables and chart](hf_pilot_results.md) · [File provenance and hashes](hf_pilot_manifest.json).
 
 ## Frozen quality and liquidity criteria
 

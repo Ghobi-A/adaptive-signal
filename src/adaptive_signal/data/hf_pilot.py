@@ -245,7 +245,9 @@ def event_diagnostics(daily: pd.DataFrame, events: list[dict], ticker: str, vers
     return output
 
 
-def run(input_dir: Path, output_dir: Path, retrieved_on: date) -> None:
+def run(
+    input_dir: Path, output_dir: Path, retrieved_on: date, *, paired_only: bool = False
+) -> None:
     require_ingestion_approved(scope="hf_pilot")
     if retrieved_on < date(2026, 10, 6):
         raise ValueError("use exports from the provider's split-only rebuild (2026-10-06 onward)")
@@ -262,10 +264,14 @@ def run(input_dir: Path, output_dir: Path, retrieved_on: date) -> None:
                 raise ValueError(f"two exports for {ticker} {version}; retain one per version")
             files[ticker, version] = portal if portal.is_file() else api
     missing = [path.name for path in files.values() if not path.is_file()]
-    if missing:
+    unpaired = {ticker for (ticker, _), path in files.items() if not path.is_file()}
+    if missing and not paired_only:
         raise FileNotFoundError(
             f"Missing {len(missing)} frozen pilot exports: {', '.join(missing)}"
         )
+    files = {pair: path for pair, path in files.items() if pair[0] not in unpaired}
+    if not files:
+        raise FileNotFoundError("No matched Raw/Clean export pairs")
     grid = session_grid(config)
     summaries, sessions, events, manifest, version_deltas = [], [], [], [], []
     raw_minutes = pd.DatetimeIndex([])
@@ -301,6 +307,7 @@ def run(input_dir: Path, output_dir: Path, retrieved_on: date) -> None:
     daily = pd.concat(sessions, ignore_index=True)
     spy = daily[daily.ticker.eq("SPY") & daily.version.eq("raw")].set_index("day")
     daily = daily.join(market_conditions(spy), on="day").drop(columns=["edge_open", "edge_close"])
+    daily["spy_session_move"] = daily.spy_session_move.fillna("unclassified")
     non_spy = daily.loc[~daily.ticker.eq("SPY")]
     condition = non_spy.groupby(["ticker", "version", "spy_session_move"])
     condition = condition.gap_rate.agg(sessions="size", mean_gap_rate="mean").reset_index()
@@ -325,7 +332,8 @@ def run(input_dir: Path, output_dir: Path, retrieved_on: date) -> None:
         "pilot_end_exclusive": str(config["end_exclusive"]),
         "scheduled_sessions": int(grid.day.nunique()),
         "files": manifest,
-        "passes_universe_size_and_diversity": passes,
+        "passes_universe_size_and_diversity": None if missing else passes,
+        "missing_exports": missing,
         "eligible_equity_sectors": sector_count,
         "eligible_etfs": etf_count,
         "raw_gap_by_condition": condition_effect(non_spy[non_spy.version.eq("raw")]),
@@ -335,7 +343,7 @@ def run(input_dir: Path, output_dir: Path, retrieved_on: date) -> None:
     (output_dir / "manifest.json").write_text(json.dumps(info, indent=2) + "\n")
     from adaptive_signal.data.hf_pilot_report import write_report
 
-    write_report(report, condition, info, output_dir)
+    write_report(report, daily, condition, info, output_dir)
 
 
 def main() -> None:
@@ -347,8 +355,9 @@ def main() -> None:
     parser.add_argument(
         "--retrieved-on", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD"
     )
+    parser.add_argument("--paired-only", action="store_true", help="Report on available pairs")
     args = parser.parse_args()
-    run(args.input_dir, args.output_dir, args.retrieved_on)
+    run(args.input_dir, args.output_dir, args.retrieved_on, paired_only=args.paired_only)
 
 
 if __name__ == "__main__":

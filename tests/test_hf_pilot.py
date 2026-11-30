@@ -103,8 +103,22 @@ def test_end_to_end_reports_aggregate_only(tmp_path, monkeypatch):
     assert len(manifest["files"]) == 4
     assert "edge_open" not in pd.read_csv(out / "session_quality.csv")
     assert (out / "quality.png").read_bytes().startswith(b"\x89PNG")
+    assert (out / "session_gaps.png").read_bytes().startswith(b"\x89PNG")
     events = pd.read_csv(out / "corporate_actions.csv")
     assert events.result.tolist() == ["no large discontinuity", "no large discontinuity"]
+
+    (tmp_path / "SPY_raw_1min.parquet").unlink()
+    with pytest.raises(FileNotFoundError, match=r"SPY_raw.parquet"):
+        hf_pilot.run(tmp_path, out, date(2026, 11, 30))
+    hf_pilot.run(tmp_path, out, date(2026, 11, 30), paired_only=True)
+    partial = json.loads((out / "manifest.json").read_text())
+    assert partial["passes_universe_size_and_diversity"] is None
+    assert partial["missing_exports"] == ["SPY_raw.parquet"]
+    assert partial["raw_gap_by_condition"] == {
+        "high_sessions": 0,
+        "other_sessions": 0,
+        "unclassified_sessions": 2,
+    }
 
 
 def test_scoped_approval_does_not_unlock_general_ingestion():

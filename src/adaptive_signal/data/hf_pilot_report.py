@@ -10,7 +10,7 @@ from matplotlib import pyplot as plt
 
 
 def write_report(
-    summary: pd.DataFrame, conditions: pd.DataFrame, manifest: dict, out: Path
+    summary: pd.DataFrame, daily: pd.DataFrame, conditions: pd.DataFrame, manifest: dict, out: Path
 ) -> None:
     coverage = summary.pivot(index="ticker", columns="version", values="minute_coverage")
     coverage = (100 * (1 - coverage)).sort_values("raw")
@@ -20,26 +20,37 @@ def write_report(
     )
     groups = groups.reindex(columns=["high", "other"])
     contrast = 100 * (groups.high - groups.other)
-    fig, axes = plt.subplots(1, 2, figsize=(12, max(4, len(raw) / 4)))
-    coverage.plot.barh(ax=axes[0], color={"raw": "#164e63", "clean": "#0d9488"})
-    axes[0].invert_yaxis()
-    axes[0].set(xlabel="Missing scheduled minutes (%)", ylabel="", title="Coverage by ticker")
-    axes[1].axvline(0, color="#64748b", linewidth=1)
-    if contrast.notna().any():
-        contrast.reindex(coverage.index).plot.barh(ax=axes[1], color="#9a3412")
-        axes[1].invert_yaxis()
-    else:
-        axes[1].text(0.5, 0.5, "Comparison unavailable", transform=axes[1].transAxes, ha="center")
-        axes[1].set_yticks([])
-    axes[1].set(
-        xlabel="Raw gap-rate difference (pp)",
-        ylabel="",
-        title="Higher-move SPY sessions vs. other sessions",
-    )
+    has_contrast = contrast.notna().any()
+    columns = 2 if has_contrast else 1
+    fig, axes = plt.subplots(1, columns, figsize=(6 * columns, max(4, len(raw) / 4)), squeeze=False)
+    coverage_ax = axes[0, 0]
+    coverage.plot.barh(ax=coverage_ax, color={"raw": "#164e63", "clean": "#0d9488"})
+    coverage_ax.invert_yaxis()
+    coverage_ax.set(xlabel="Missing scheduled minutes (%)", ylabel="", title="Coverage by ticker")
+    if has_contrast:
+        contrast_ax = axes[0, 1]
+        contrast_ax.axvline(0, color="#64748b", linewidth=1)
+        contrast.reindex(coverage.index).plot.barh(ax=contrast_ax, color="#9a3412")
+        contrast_ax.invert_yaxis()
+        contrast_ax.set(
+            xlabel="Raw gap-rate difference (pp)",
+            ylabel="",
+            title="Higher-move SPY sessions vs. other sessions",
+        )
     fig.tight_layout()
     fig.savefig(out / "quality.png", dpi=140)
     plt.close(fig)
 
+    session_gaps = 100 * daily.groupby(["day", "version"]).gap_rate.mean().unstack()
+    fig, ax = plt.subplots(figsize=(10, 3.6))
+    session_gaps.plot(ax=ax, color={"raw": "#164e63", "clean": "#0d9488"})
+    ax.set(xlabel="", ylabel="Missing minutes (%)", title="Mean gap rate across audited tickers")
+    fig.tight_layout()
+    fig.savefig(out / "session_gaps.png", dpi=140)
+    plt.close(fig)
+
+    gate = manifest["passes_universe_size_and_diversity"]
+    gate_label = "pending missing exports" if gate is None else str(gate)
     rows = [
         "# HF Data Library data-quality pilot",
         "",
@@ -47,16 +58,20 @@ def write_report(
         f"Audit covers {manifest['scheduled_sessions']} scheduled sessions.",
         "",
         f"Raw screen: **{len(manifest['screen_eligible_raw_tickers'])}/{len(raw)}** eligible. "
-        f"Panel size and diversity pass: **{manifest['passes_universe_size_and_diversity']}**. "
+        f"Panel size and diversity pass: **{gate_label}**. "
         "Review remains pending.",
         "",
         "Eligible tickers: " + (", ".join(manifest["screen_eligible_raw_tickers"]) or "none"),
         "",
         "![Ticker coverage and session-condition gap differences](quality.png)",
         "",
+        "![Mean gap rate across audited tickers by session](session_gaps.png)",
+        "",
         "| Ticker | Sector | Raw gap | Clean gap | Raw max gap (min) | Raw screen failures |",
         "|---|---|---:|---:|---:|---|",
     ]
+    if manifest["missing_exports"]:
+        rows[5:5] = ["Missing exports: " + ", ".join(manifest["missing_exports"]), ""]
     for ticker, gaps in coverage.iterrows():
         row = raw.loc[ticker]
         rows.append(

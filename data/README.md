@@ -7,7 +7,7 @@ uv sync --locked
 uv run python -m adaptive_signal.data.hf_pilot data/hf data/hf-quality --retrieved-on YYYY-MM-DD
 ```
 
-The outputs include `report.md`, `quality.png`, aggregate CSV tables and a SHA-256 manifest under `data/hf-quality`. Store downloads and generated working results privately. Include approved summaries and attribution at review. Keep credentials out of Git and CI.
+The outputs include `report.md`, `quality.png`, `session_gaps.png`, aggregate CSV tables and a SHA-256 manifest under `data/hf-quality`. Store downloads and generated working results privately. Include approved summaries and attribution at review. Keep credentials out of Git and CI.
 
 [Licensing register](../docs/data_licensing.md) · [Pilot method and status](../docs/hf_data_quality.md).
 
@@ -16,3 +16,5 @@ For large bundles, an alternative is to use the authenticated downloader locally
 ```sh
 uv run python scripts/download_hf_pilot.py
 ```
+
+If an export is missing, append `--paired-only` to produce results for matched Raw/Clean pairs. The manifest records missing files and leaves the panel gate unresolved.
