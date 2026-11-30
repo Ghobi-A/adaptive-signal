@@ -523,6 +523,18 @@
       "file_timestamp_nulls": 0
     },
     {
+      "file": "SPY_raw_1min.parquet",
+      "sha256": "166f7196682f4673e7db61f1e989c0dc655dbf62ee30d3536115d447993f2f93",
+      "timestamp_type": "timestamp[ns]",
+      "file_timestamp_nulls": 0
+    },
+    {
+      "file": "SPY_clean_1min.parquet",
+      "sha256": "9d2b683bddf6c61601caed01754dc10c2fe7dbc9735cd4c4b8c7a17dacdfdacc",
+      "timestamp_type": "timestamp[ns]",
+      "file_timestamp_nulls": 0
+    },
+    {
       "file": "QQQ_raw_1min.parquet",
       "sha256": "3485b7fa01ed196680b3fe4f9e12865053a0a6e7b29f9fbed83d2acd9e87a8a3",
       "timestamp_type": "timestamp[ns]",
@@ -571,16 +583,19 @@
       "file_timestamp_nulls": 0
     }
   ],
-  "passes_universe_size_and_diversity": null,
-  "missing_exports": [
-    "SPY_raw.parquet"
-  ],
+  "passes_universe_size_and_diversity": true,
+  "missing_exports": [],
   "eligible_equity_sectors": 11,
-  "eligible_etfs": 4,
+  "eligible_etfs": 5,
   "raw_gap_by_condition": {
-    "high_sessions": 0,
-    "other_sessions": 0,
-    "unclassified_sessions": 252
+    "high_sessions": 63,
+    "other_sessions": 188,
+    "unclassified_sessions": 1,
+    "gap_difference_pp": -0.6107842184282717,
+    "interval95_pp": [
+      -1.1571319016101338,
+      -0.061457446985635114
+    ]
   },
   "screen_eligible_raw_tickers": [
     "AAPL",
@@ -621,6 +636,7 @@
     "QQQ",
     "SLB",
     "SO",
+    "SPY",
     "TMUS",
     "TSLA",
     "UNH",

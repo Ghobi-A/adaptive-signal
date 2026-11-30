@@ -2,25 +2,27 @@
 
 **Review gate.** The pilot covers 252 scheduled NYSE sessions in 2024. This period precedes every proposed development evaluation and the confirmatory holdout. The 48-candidate roster and thresholds were fixed before opening the 1-minute exports. The public catalog covers all 48 final candidates. Meta's legacy FB entry was seeded before its ticker change and the catalog has no META entry, so TMUS replaced it before bar access. This is a catalog observation, not a check of ticker identity continuity within the files. [HF catalog](https://api.hfdatalibrary.com/v1/symbols) · [HF ticker list](https://hfdatalibrary.com/pages/tickers) · [Meta ticker announcement](https://investor.atmeta.com/investor-news/press-release-details/2022/Meta-Platforms-Inc.-to-Change-Ticker-Symbol-to-META-on-June-9/default.aspx).
 
-**Audit status.** Both ZIPs downloaded and verified as readable. The Raw archive contains 47 of the 48 frozen candidates and the Clean archive contains all 48. SPY Raw is the only missing export. The paired audit below covers all 47 complete pairs, spanning 11 equity sectors and four ETFs. Every one passed the frozen Raw screen. The full panel and market-condition comparison remain pending the SPY Raw export.
+**Audit status.** All 96 required Raw/Clean exports are verified. All 48 frozen candidates passed the Raw screen over 252 scheduled NYSE sessions, covering 11 equity sectors and five ETFs. This is the proposed fixed research universe. The empirical modelling phase remains behind the pilot review gate.
 
-## Observed quality · 47 paired tickers
+## Observed quality · 48 paired tickers
 
 | Measure | Raw | Clean |
 |---|---:|---:|
-| Median ticker one-minute coverage | 95.1% | 92.4% |
-| Range of ticker one-minute coverage | 83.0–99.6% | 80.5–96.7% |
+| Median ticker one-minute coverage | 95.5% | 92.8% |
+| Range of ticker one-minute coverage | 83.0–99.6% | 80.5–96.9% |
 | Minimum ticker five-minute coverage | 99.3% | 98.6% |
 | Maximum ticker 95th-percentile session gap | 7 min | 13 min |
 | Largest single within-session gap | 341 min | 342 min |
-| Rows after scheduled early closes, excluded | 62 | 52 |
+| Rows after scheduled early closes, excluded | 76 | 53 |
 | Duplicate, invalid core, off-minute, backward or non-IEX rows | 0 | 0 |
 
-Every paired ticker had at least one valid print on each of the 252 scheduled sessions. Across both versions, 129,151 valid core minutes appeared only in Raw and zero appeared only in Clean. The largest shared gap was on **23 December 2024**, when the mean Raw gap across tickers hit **87.3%**. The provider documents an incomplete IEX HIST session on that day. June 3 also showed simultaneous gaps (20.2% mean Raw missingness), without an attributed cause here. Keep these gaps explicit and report their effects on forecast and label coverage. [Provider errata](https://hfdatalibrary.com/pages/issues).
+Every paired ticker had at least one valid print on each of the 252 scheduled sessions. Across both versions, 131,753 valid core minutes appeared only in Raw and zero appeared only in Clean. The largest shared gap was on **23 December 2024**, when the mean Raw gap across tickers hit **87.3%**. The provider documents an incomplete IEX HIST session on that day. June 3 also showed simultaneous gaps (19.9% mean Raw missingness), without an attributed cause here. Keep these gaps explicit and report their effects on forecast and label coverage. [Provider errata](https://hfdatalibrary.com/pages/issues).
 
 All three known split checks (WMT, NVDA, AVGO) showed no large discontinuity in Raw. NVDA and AVGO also passed the same spot check in Clean. WMT Clean lacked a required edge observation. NVDA's cash dividend has observed endpoints in both versions. This check establishes endpoint availability for the dividend, with no inference about the size of its effect.
 
-![Daily mean gap rate in the 47-ticker paired audit](assets/hf_session_gaps.png)
+Across the 47 non-SPY candidates, higher-move SPY sessions had a mean Raw gap rate **0.61 percentage points lower** than other sessions (95% five-session block interval **−1.16 to −0.06 pp**). There were 63 higher-move sessions, 188 other sessions and one unclassified session, 23 December. This comparison describes an association among classifiable 2024 sessions. It leaves the joint effect of market conditions and exchange outages unresolved.
+
+![Daily mean gap rate in the 48-ticker paired audit](assets/hf_session_gaps.png)
 
 [Per-ticker tables and chart](hf_pilot_results.md) · [File provenance and hashes](hf_pilot_manifest.json).
 

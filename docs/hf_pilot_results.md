@@ -2,11 +2,9 @@
 
 Exports retrieved 2026-11-30. Audit covers 252 scheduled sessions.
 
-Raw screen: **47/47** eligible. Panel size and diversity pass: **pending missing exports**. Review remains pending.
-Missing exports: SPY_raw.parquet
+Raw screen: **48/48** eligible. Panel size and diversity pass: **True**. Review remains pending.
 
-
-Screen passes among audited pairs: AAPL, AMD, AMT, AMZN, AVGO, BA, BAC, CAT, CMCSA, COP, COST, CVX, DIS, DOW, DUK, FCX, GE, GOOGL, GS, HD, IWM, JNJ, JPM, KO, LLY, MCD, MSFT, NEE, NEM, NFLX, NVDA, O, PFE, PG, PLD, QQQ, SLB, SO, TMUS, TSLA, UNH, UPS, WFC, WMT, XLE, XLF, XOM
+Eligible tickers: AAPL, AMD, AMT, AMZN, AVGO, BA, BAC, CAT, CMCSA, COP, COST, CVX, DIS, DOW, DUK, FCX, GE, GOOGL, GS, HD, IWM, JNJ, JPM, KO, LLY, MCD, MSFT, NEE, NEM, NFLX, NVDA, O, PFE, PG, PLD, QQQ, SLB, SO, SPY, TMUS, TSLA, UNH, UPS, WFC, WMT, XLE, XLF, XOM
 
 ![Ticker coverage and session-condition gap differences](assets/hf_ticker_quality.png)
 
@@ -14,6 +12,7 @@ Screen passes among audited pairs: AAPL, AMD, AMT, AMZN, AVGO, BA, BAC, CAT, CMC
 
 | Ticker | Sector | Raw gap | Clean gap | Raw max gap (min) | Raw screen failures |
 |---|---|---:|---:|---:|---|
+| SPY | ETF | 0.4% | 3.1% | 146 | None |
 | AAPL | Information technology | 0.4% | 3.5% | 146 | None |
 | NVDA | Information technology | 0.5% | 3.4% | 337 | None |
 | AMZN | Consumer discretionary | 0.5% | 3.5% | 337 | None |
@@ -61,6 +60,10 @@ Screen passes among audited pairs: AAPL, AMD, AMT, AMZN, AVGO, BA, BAC, CAT, CMC
 | PLD | Real estate | 13.2% | 15.9% | 339 | None |
 | DUK | Utilities | 14.6% | 16.9% | 337 | None |
 | AMT | Real estate | 17.0% | 19.5% | 338 | None |
+
+Across the panel excluding SPY, the Raw gap rate on 63 higher-move days differs from 188 other days by -0.61 percentage points (95% session-block interval -1.16 to -0.06). 1 sessions are unclassified.
+
+Across 47 non-SPY tickers with both session groups, the median Raw high-minus-other difference is -0.6 percentage points (range -1.7 to +0.1). These are descriptive within-ticker differences conditional on observed SPY endpoints.
 
 [Methods and findings](hf_data_quality.md) · [File provenance and hashes](hf_pilot_manifest.json).
 
@@ -110,6 +113,7 @@ Data provided for free by IEX. By accessing or using IEX Historical Data, you ag
 | QQQ | 100.0% | 97.8% | 99.7% | 3 | USD 203.6m |
 | SLB | 100.0% | 97.6% | 99.7% | 3 | USD 16.5m |
 | SO | 100.0% | 87.7% | 99.6% | 6 | USD 8.7m |
+| SPY | 100.0% | 99.6% | 99.7% | 1 | USD 427.4m |
 | TMUS | 100.0% | 92.8% | 99.6% | 4 | USD 26.2m |
 | TSLA | 100.0% | 99.5% | 99.7% | 1 | USD 143.4m |
 | UNH | 100.0% | 94.4% | 99.7% | 3 | USD 70.5m |
