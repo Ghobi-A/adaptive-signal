@@ -38,7 +38,7 @@ class Control:
 def evaluate(scenario: str, seed: int) -> Control:
     """Compare identical discounted linear fits with distinct update schedules."""
     panel = make_panel(scenario, SESSIONS * DECISIONS, 10, 3, 1.0, 0.53, seed)
-    session, slot = np.divmod(panel.date_id, DECISIONS)
+    session, slot = np.divmod(panel.step_id, DECISIONS)
     decision = session * SLOTS + slot
     x = panel.features
     rng = np.random.default_rng(seed + 1000)

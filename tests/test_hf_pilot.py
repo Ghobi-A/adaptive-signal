@@ -3,6 +3,7 @@ import tomllib
 from datetime import date
 
 import pandas as pd
+import pyarrow.parquet as pq
 import pytest
 
 from adaptive_signal.data import hf_pilot
@@ -75,10 +76,13 @@ def test_parquet_window_handles_portal_timestamps_and_index_metadata(tmp_path, z
     assert frame.index.tolist() == [pd.Timestamp("2024-11-27 09:30", tz=hf_pilot.NY)]
     assert provenance["file_timestamp_nulls"] == 0
     assert len(provenance["sha256"]) == 64
+    timestamps_only = hf_pilot.read_core_window(path, config(), pq.ParquetFile(path), ())
+    assert timestamps_only.columns.empty
+    pd.testing.assert_index_equal(timestamps_only.index, frame.index)
 
 
 def test_end_to_end_reports_aggregate_only(tmp_path, monkeypatch):
-    cfg = tmp_path / "pilot.toml"
+    cfg = tmp_path / "hf_pilot.toml"
     cfg.write_text(
         hf_pilot.CONFIG.read_text()
         .split("[candidates]")[0]
