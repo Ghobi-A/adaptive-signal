@@ -1,0 +1,31 @@
+# Proposed chronological design (date_id bounds, inclusive).
+# Boundaries are provisional until the pre-experiment data audit confirms the
+# date range (reported as 0-1698). Any change must be logged in
+# docs/decision_log.md before any result on the changed folds is seen.
+
+embargo = 0          # LABEL_LAG = 1 is enforced by the replay, not by an embargo.
+freeze_token = ""    # Empty = holdout locked. Set only when H1/H2 are frozen.
+
+[development.dev1]
+train_start = 0
+train_end = 899
+eval_start = 900
+eval_end = 1099
+
+[development.dev2]
+train_start = 0
+train_end = 1099
+eval_start = 1100
+eval_end = 1299
+
+[development.dev3]
+train_start = 0
+train_end = 1299
+eval_start = 1300
+eval_end = 1498
+
+[holdout]
+train_start = 0
+train_end = 1498
+eval_start = 1499
+eval_end = 1698
