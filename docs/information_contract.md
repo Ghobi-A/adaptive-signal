@@ -1,34 +1,13 @@
-# Information contract
+# Information contract · US equity amendment
 
-This defines what a predictor may know at each point in the replay. It is enforced in code by `adaptive_signal.information.LabelStore` and `adaptive_signal.replay.replay`, and tested in `tests/test_leakage.py`.
+Each feature row is a ticker and a five-minute decision time. Construct core-session schedules in New York time, then use UTC timestamps for replay. Use only observations whose bars are complete by the decision time. Rolling features and fitted preprocessing follow the same clock. A historical file provides bar-time evidence. It does not contain feed-delivery timestamps, so replay assumes completed bars are observed at their right endpoints. Describe this assumption when reporting results.
 
-## Rule
+At time `t`:
 
-When predicting date `t`, a model may use:
+1. Freeze the as-of model and predict all eligible tickers at `t` in one batch. Include their features observed up to `t`.
+2. Release and score all labels whose endpoint bars have completed at `t`. For a valid decision at `s`, maturity is the closing timestamp of the bin ending at `s+30m`. If an endpoint is missing, the label is never released. A closure ends that session's target horizon.
+3. Apply allowed model updates using newly matured labels. They affect predictions strictly after `t`. A periodic refit performed before step 1 can use maturities strictly before `t`. Common-time labels never alter that time's predictions for any ticker.
 
-- the features of dates `≤ t` (including date `t`'s own features);
-- the responders of dates `≤ t − LABEL_LAG`, where **`LABEL_LAG = 1`** date_id;
-- statistics such as scalers, imputers and rolling features, fitted only on the information above.
+Maturity is attached to each row and handled independently of row order, ticker, missing decisions and missing outcomes. Session and split ends never accelerate label availability. Purge training examples whose complete target interval is unavailable when evaluation starts. Use only the same as-of data for every model. Archive provider hashes and local validation choices because historical corrections, trade breaks and back-adjustment can alter retrospective files. Avoid price-level and share-volume predictor inputs whose values can be changed by future splits. The provider Clean series uses a centred outlier filter, so this experiment uses validated Raw bars.
 
-It may **not** use the same-day responder, any later responder, or any statistic fitted on future rows.
-
-`LABEL_LAG = 1` follows the competition's documented lag files (responders released one date_id later). **Before real-data ingestion, confirm this from the official data description** and record it in `decision_log.md`. Intraday release semantics (`time_id`) are not modelled in v1. Every day is processed as one batch, which is the conservative choice.
-
-## Replay order for each date `t`
-
-1. Advance the clock to `t`.
-2. Release the labels of `t − LABEL_LAG` and let the model update on them.
-3. Predict every row of `t`.
-4. Score the predictions later, once their labels are released. Scoring never feeds back into the predictions of `t`.
-
-## Mandatory tests before any model is evaluated
-
-| Test | Location |
-|---|---|
-| A same-day label is unreadable | `test_label_not_readable_before_release` |
-| The clock is monotone | `test_clock_cannot_go_backwards` |
-| Changing future labels cannot change earlier predictions | `test_changing_future_labels_cannot_change_earlier_predictions` |
-| Changing a day's labels cannot change that day's predictions | `test_same_day_label_change_does_not_change_that_days_prediction` |
-| Permuted labels remove the signal | `test_permuted_labels_remove_signal` |
-| Offline and sequential features agree | To add with the first feature module |
-| Restart from a checkpoint gives identical outputs | To add with checkpointing (Phase 5) |
+[`intraday.timed_batches`](../src/adaptive_signal/intraday.py) exercises the exact-maturity release ordering in synthetic scenarios. The original `information.LabelStore` and `replay.replay` retain the legacy one-session lag for existing synthetic tests. Before empirical evaluation add checks for purged split boundaries, identical offline and sequential features, missing targets, session close and early close, and invariance of earlier predictions when future labels change. Confirm deterministic replay of the final experiment configuration before the holdout is unlocked.
