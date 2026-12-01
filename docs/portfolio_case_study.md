@@ -19,18 +19,20 @@ The source covers trading on IEX. Its prices and coverage may differ from the co
 
 ## Testing the evaluation with synthetic controls
 
-The replay uses an explicit prediction clock. At each timestamp, it records forecasts before releasing any labels maturing at that timestamp. Incremental and periodic updates use the same discounted least-squares objective and identical evaluation rows. The paired bootstrap resamples contiguous sessions so overlapping observations and securities within a session stay together.
+The replay uses an explicit prediction clock. At each timestamp, it records forecasts before releasing any labels maturing at that timestamp. Incremental and periodic updates use the same discounted least-squares objective and identical evaluation rows. The paired bootstrap resamples contiguous sessions so both policies and all securities within a session stay together. At each scheduled refit the two fits agree to numerical precision, which checks that they solve the same objective using the same mature labels.
 
 ![Paired synthetic adaptation effects and 95% intervals for five seeds in each of four scenarios](assets/synthetic_adaptation.png)
 
-| Synthetic scenario | Median incremental minus periodic ΔR² | Positive 95% intervals |
-|---|---:|---:|
-| Stationary | +0.0005 | 0 / 5 |
-| Gradual drift | +0.0086 | 5 / 5 |
-| Abrupt shift | +0.1069 | 5 / 5 |
-| Noise only | +0.0009 | 0 / 5 |
+Points are seed-specific estimates. Lines are 95% intervals from resampling contiguous blocks of five sessions. The abrupt-shift panel has a wider horizontal scale.
 
-The median frozen score also fell from 0.458 to −0.057 under gradual drift. One stationary seed and one noise-only seed produced intervals entirely below zero, where incremental updating performed worse. Five seeds illustrate behaviour under these simulated conditions and give a limited check on false positives. The empirical H1 and H2 questions remain open. [Per-seed intervals and reproduction](hf_pilot_controls.md) · [Proposed protocol](research_protocol.md) · [Information contract](information_contract.md).
+| Synthetic scenario | Median incremental minus periodic ΔR² | 95% intervals above / including / below zero |
+|---|---:|---:|
+| Stationary | +0.0005 | 0 / 4 / 1 |
+| Gradual drift | +0.0086 | 5 / 0 / 0 |
+| Abrupt shift | +0.1069 | 5 / 0 / 0 |
+| Noise only | +0.0009 | 0 / 4 / 1 |
+
+The median frozen score also fell from 0.458 to −0.057 under gradual drift. For the stationary and noise-only controls, four intervals spanned zero and one was entirely below it in each scenario. Each interval describes evaluation-session uncertainty for one seed. The simulator has deliberately visible signal changes and shared session shocks. Generalisation to real markets and false-positive calibration remain open. [Per-seed intervals and reproduction](hf_pilot_controls.md) · [Proposed protocol](research_protocol.md) · [Information contract](information_contract.md).
 
 ## Try the demo
 
@@ -41,7 +43,7 @@ uv sync --locked
 uv run --locked python -m adaptive_signal.pilot_controls
 ```
 
-Expect 20 CSV rows with early and late frozen-model R², incremental minus periodic R², and lower and upper 95% interval endpoints. The demo generates its own data.
+Expect 20 CSV rows with early and late frozen-model R², incremental minus periodic R², and lower and upper 95% interval endpoints. The demo generates its own data. Run `uv run --locked python scripts/check_portfolio_evidence.py` to verify the reported tables. Add `--chart docs/assets/synthetic_adaptation.png` to regenerate the figure.
 
 ## Data attribution
 

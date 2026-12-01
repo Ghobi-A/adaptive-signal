@@ -38,6 +38,7 @@ The command prints 20 CSV rows across four simulated scenarios and five seeds, w
 uv run --locked ruff check .
 uv run --locked ruff format --check .
 uv run --locked pytest
+uv run --locked python scripts/check_portfolio_evidence.py
 ```
 
 The market-data pilot has a separate input setup and reproducibility record. [Audit instructions](data/README.md) · [File hashes](docs/hf_pilot_manifest.json) · [Licensing register](docs/data_licensing.md) · [Portfolio copy and release review](docs/portfolio_release.md).
