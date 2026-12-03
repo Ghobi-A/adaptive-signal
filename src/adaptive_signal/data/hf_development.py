@@ -16,6 +16,11 @@ SENSITIVITY_OMISSIONS = frozenset({"AMT", "DUK", "PLD", "O", "SO", "COST", "CAT"
 BAR_COLUMNS = ("open", "high", "low", "close", "volume", "source")
 
 
+def raw_export_path(input_dir: Path, ticker: str) -> Path:
+    portal = input_dir / f"{ticker}_raw_1min.parquet"
+    return portal if portal.is_file() else input_dir / f"{ticker}_raw.parquet"
+
+
 def read_development_bars(
     input_dir: Path,
     ticker: str,
@@ -30,9 +35,9 @@ def read_development_bars(
         raise ValueError("requested dates fall outside the approved development window")
     if ticker not in {ticker for group in pilot["candidates"].values() for ticker in group}:
         raise ValueError("ticker is outside the approved panel")
-    path = input_dir / f"{ticker}_raw_1min.parquet"
-    if not path.is_file():
-        path = input_dir / f"{ticker}_raw.parquet"
+    path = raw_export_path(input_dir, ticker)
     config = {**pilot, "start": start, "end_exclusive": end_exclusive}
     bars = read_core_window(path, config, pq.ParquetFile(path), BAR_COLUMNS)
-    return bars.loc[bars.index.normalize() != pd.Timestamp(EXCLUDED_SESSION, tz=bars.index.tz)]
+    bounded = bars.loc[bars.index.normalize() != pd.Timestamp(EXCLUDED_SESSION, tz=bars.index.tz)]
+    bounded.attrs["filename"] = path.name
+    return bounded

@@ -1,17 +1,22 @@
 """Run the approved primary development comparison and emit aggregate JSON."""
 
 import argparse
+import hashlib
 import json
 from datetime import date
+from importlib.metadata import version
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
 
+from adaptive_signal.data.gate import require_ingestion_approved
 from adaptive_signal.data.hf_development import (
     DEVELOPMENT_END,
     EXCLUDED_SESSION,
     SENSITIVITY_OMISSIONS,
+    raw_export_path,
     read_development_bars,
 )
 from adaptive_signal.data.hf_pilot import audit_bars, session_grid
@@ -27,22 +32,47 @@ def _clock(stamps: pd.DatetimeIndex) -> np.ndarray:
     return stamps.as_unit("ns").asi8 // 60_000_000_000
 
 
-def prepare_panel(input_dir: Path, *, sensitivity: bool) -> tuple[pd.DataFrame, pd.DatetimeIndex]:
+def bounded_input_sha256(bars: pd.DataFrame) -> str:
+    """Fingerprint the bounded OHLCV projection without hashing source-file bytes."""
+    table = pa.Table.from_pandas(bars, preserve_index=True).replace_schema_metadata(None)
+    sink = pa.BufferOutputStream()
+    with pa.ipc.new_stream(sink, table.schema) as writer:
+        writer.write_table(table)
+    return hashlib.sha256(sink.getvalue()).hexdigest()
+
+
+def prepare_panel(
+    input_dir: Path, *, sensitivity: bool
+) -> tuple[pd.DataFrame, pd.DatetimeIndex, dict]:
+    require_ingestion_approved(scope="hf_development")
     pilot = load_pilot_config(CONFIG)
+    tickers = [ticker for group in pilot["candidates"].values() for ticker in group]
+    if sensitivity:
+        tickers = [ticker for ticker in tickers if ticker not in SENSITIVITY_OMISSIONS]
+    missing = [ticker for ticker in tickers if not raw_export_path(input_dir, ticker).is_file()]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing {len(missing)} of {len(tickers)} Raw one-minute Parquet exports "
+            f"in {input_dir}: {', '.join(missing)}"
+        )
+
     grid = session_grid({**pilot, "end_exclusive": DEVELOPMENT_END})
     grid = grid.loc[grid.day != pd.Timestamp(EXCLUDED_SESSION)]
     sessions = pd.DatetimeIndex(grid.day.unique())
     bounds = [_clock(minutes.index[[0, -1]]) for _, minutes in grid.groupby("day", sort=True)]
-    tickers = [ticker for group in pilot["candidates"].values() for ticker in group]
-    if sensitivity:
-        tickers = [ticker for ticker in tickers if ticker not in SENSITIVITY_OMISSIONS]
-
+    inputs = {}
     frames = []
     for ticker in tickers:
         bars = read_development_bars(
             input_dir, ticker, start=pilot["start"], end_exclusive=DEVELOPMENT_END
         )
-        _, _, valid = audit_bars(bars, grid)
+        _, quality, valid = audit_bars(bars, grid)
+        inputs[ticker] = {
+            "filename": bars.attrs["filename"],
+            "bounded_input_sha256": bounded_input_sha256(bars),
+            "valid_core_minutes": len(valid),
+            "quality_counts": quality,
+        }
         close = bars.loc[~bars.index.duplicated(), "close"].reindex(valid)
         clock = _clock(close.index)
         ticker_frames = []
@@ -61,7 +91,17 @@ def prepare_panel(input_dir: Path, *, sensitivity: bool) -> tuple[pd.DataFrame, 
             frame["session"] = ordinal
             ticker_frames.append(frame)
         frames.append(pd.concat(ticker_frames, ignore_index=True).assign(ticker=ticker))
-    return pd.concat(frames, ignore_index=True), sessions
+    manifest = {
+        "start": pilot["start"].isoformat(),
+        "end_exclusive": DEVELOPMENT_END.isoformat(),
+        "excluded_session": EXCLUDED_SESSION.isoformat(),
+        "fingerprint_format": "Arrow IPC stream of bounded projection",
+        "versions": {
+            package: version(package) for package in ("pyarrow", "pandas", "exchange-calendars")
+        },
+        "inputs": inputs,
+    }
+    return pd.concat(frames, ignore_index=True), sessions, manifest
 
 
 def evaluate_fold(panel: pd.DataFrame, sessions: pd.DatetimeIndex, start: date, end: date) -> dict:
@@ -100,7 +140,11 @@ def evaluate_fold(panel: pd.DataFrame, sessions: pd.DatetimeIndex, start: date, 
     energy = paired.energy.sum()
     if energy <= 0:
         raise ValueError("development fold has no positive scored target energy")
-    interval = block_bootstrap_delta_r2(paired, block_len=5, n_boot=4999, seed=17)
+    intervals = {}
+    for block_len in (1, 5, 10, 20):
+        if block_len <= len(dates):
+            draws = block_bootstrap_delta_r2(paired, block_len=block_len, n_boot=4999, seed=17)
+            intervals[str(block_len)] = np.quantile(draws, [0.025, 0.975]).tolist()
     return {
         "start": start.isoformat(),
         "end_exclusive": end.isoformat(),
@@ -113,7 +157,8 @@ def evaluate_fold(panel: pd.DataFrame, sessions: pd.DatetimeIndex, start: date, 
         "r2_periodic": float(1 - paired.sse_a.sum() / energy),
         "r2_incremental": float(1 - paired.sse_b.sum() / energy),
         "delta_r2": delta_r2(paired),
-        "interval95_block5": np.quantile(interval, [0.025, 0.975]).tolist(),
+        "interval95_block5": intervals["5"],
+        "interval95_by_block_sessions": intervals,
     }
 
 
@@ -121,14 +166,25 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_dir", type=Path)
     parser.add_argument("--sensitivity", action="store_true")
+    parser.add_argument("--provider-revision", help="Provider revision or export identifier")
+    parser.add_argument("--retrieved-on", type=date.fromisoformat, help="Export retrieval date")
     args = parser.parse_args()
-    panel, sessions = prepare_panel(args.input_dir, sensitivity=args.sensitivity)
+    try:
+        panel, sessions, manifest = prepare_panel(args.input_dir, sensitivity=args.sensitivity)
+    except FileNotFoundError as exc:
+        parser.exit(status=1, message=f"{exc}\n")
+    manifest["provider_revision"] = args.provider_revision
+    manifest["retrieved_on"] = args.retrieved_on.isoformat() if args.retrieved_on else None
     ends = (*EVALUATION_STARTS[1:], DEVELOPMENT_END)
     folds = [
         evaluate_fold(panel, sessions, start, end)
         for start, end in zip(EVALUATION_STARTS, ends, strict=True)
     ]
-    print(json.dumps({"sensitivity": args.sensitivity, "folds": folds}, indent=2))
+    print(
+        json.dumps(
+            {"sensitivity": args.sensitivity, "manifest": manifest, "folds": folds}, indent=2
+        )
+    )
 
 
 if __name__ == "__main__":

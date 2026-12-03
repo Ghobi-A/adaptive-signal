@@ -8,7 +8,7 @@ from numpy.typing import NDArray
 from adaptive_signal.intraday import timed_batches
 
 REFIT_SESSIONS = 20
-# A 20-session half-life at 72 label-release batches per full session.
+# The frozen discount has a half-life of 1,440 nonempty release batches.
 DISCOUNT = 2 ** (-1 / (REFIT_SESSIONS * 72))
 FEATURE_SCALE = np.array([0.001, 0.001, 0.001, 0.00001, 390.0])
 
