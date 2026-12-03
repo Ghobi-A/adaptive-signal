@@ -1,0 +1,7 @@
+# Adaptive Signal follow-up prompt
+
+Continue draft PR #5 using its frozen development panel, feature clock and discounted ridge objective. Keep the 1 April 2026 holdout boundary. Preserve the original H2 results and their interpretation.
+
+Implement the preregistered H1 model-ageing check. Fit frozen snapshots every 10 scheduled sessions from the first development evaluation session. Each snapshot sees only labels that matured before its cutoff session. Follow each snapshot for 60 complete scheduled sessions and use age bands 1–10, 11–20, 21–40 and 41–60. Filter to the same scored rows across bands before comparing errors. Average squared losses within a row and age band when several snapshots cover it. Report support and zero-reference R² for each band, and the oldest-minus-youngest paired R² contrast with a five-session block interval and 1-, 10- and 20-session sensitivities. Resample whole consecutive sessions jointly across age bands and assets.
+
+Use the 48-name panel as primary and repeat on the approved 40-name coverage sensitivity. Test strict maturity and common-row matching with synthetic inputs. Run on the supplied Raw development data, preserve only aggregate results, record the data fingerprint and calendar, and report inconclusive or contradictory findings. Treat the age contrast as descriptive and avoid fitting a half-life unless the shape and uncertainty justify it.

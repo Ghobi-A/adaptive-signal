@@ -1,8 +1,8 @@
 # Data licensing register
 
-INGESTION_STATUS: HF_PILOT_ONLY
+INGESTION_STATUS: HF_DEVELOPMENT_APPROVED
 
-Reviewed 30 November 2026. This status applies to the calendar-year 2024 HF Data Library quality pilot in `configs/hf_pilot.toml`. The generic ingestion gate remains closed, including for Jane Street data and full empirical replay.
+Owner approved on 3 December 2026. This authorises the original 2024 HF quality pilot and research-only Raw development ingestion for the approved panel from 1 January 2024 through 31 March 2026, inclusive. Generic ingestion, Jane Street data and final holdout access remain closed. Use verified account exports under the terms reviewed on 30 November 2026.
 
 | Source or use | Applicable terms | Project decision |
 |---|---|---|

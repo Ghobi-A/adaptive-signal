@@ -27,10 +27,16 @@ def ingestion_status(doc: Path = LICENSING_DOC) -> str:
 
 
 def require_ingestion_approved(
-    doc: Path = LICENSING_DOC, *, scope: Literal["general", "hf_pilot"] = "general"
+    doc: Path = LICENSING_DOC,
+    *,
+    scope: Literal["general", "hf_pilot", "hf_development"] = "general",
 ) -> None:
     """Raise unless the licensing register approves ingestion."""
     status = ingestion_status(doc)
-    permitted = {"general": "APPROVED", "hf_pilot": "HF_PILOT_ONLY"}
-    if status != permitted[scope]:
+    permitted = {
+        "general": {"APPROVED"},
+        "hf_pilot": {"HF_PILOT_ONLY", "HF_DEVELOPMENT_APPROVED"},
+        "hf_development": {"HF_DEVELOPMENT_APPROVED"},
+    }
+    if status not in permitted[scope]:
         raise IngestionBlockedError(f"real-data ingestion for {scope} is {status}; see {doc.name}")
