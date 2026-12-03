@@ -23,6 +23,18 @@
 
 The data audit and synthetic controls came first, and they shaped the empirical design. The development results above use that design. The final holdout is locked.
 
+## Reproduce the empirical runs (authorised data users)
+
+The empirical runs need your own HF Data Library account exports of the Raw one-minute files. The repo contains none, and its terms do not let it redistribute them. Download them yourself under your own account ([download instructions](data/README.md)) into a private `data/hf/` folder. Then run:
+
+```sh
+uv run python -m adaptive_signal.run_development data/hf --retrieved-on YYYY-MM-DD   # H2, 48-name panel
+uv run python -m adaptive_signal.run_development data/hf --sensitivity               # H2, 40-name panel
+uv run python -m adaptive_signal.model_ageing data/hf                                # H1
+```
+
+Each command writes aggregate JSON to standard output. Compare its per-ticker fingerprints with those in `docs/hf_development_*.json`. If the provider has revised its daily files since 3 December 2026, the fingerprints will differ. The code cannot reach the holdout period.
+
 ## Reproduce the synthetic demo
 
 From a checkout, use Python 3.11–3.13 and uv. The demo runs on generated data and needs no market files or credentials.
