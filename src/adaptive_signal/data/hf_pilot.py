@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import tomllib
 from datetime import date
 from pathlib import Path
 
@@ -16,9 +15,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from adaptive_signal.data.gate import require_ingestion_approved
+from adaptive_signal.data.pilot_config import CONFIG, load_pilot_config
 
-ROOT = Path(__file__).resolve().parents[3]
-CONFIG = ROOT / "configs" / "hf_pilot.toml"
 NY = "America/New_York"
 VERSIONS = ("raw", "clean")
 
@@ -38,13 +36,12 @@ def session_grid(config: dict) -> pd.DataFrame:
     return pd.concat(grids)
 
 
-def read_window(path: Path, config: dict) -> tuple[pd.DataFrame, dict]:
+def read_core_window(
+    path: Path, config: dict, parquet: pq.ParquetFile, columns: tuple[str, ...]
+) -> pd.DataFrame:
     """Apply bounds in the file's timestamp zone before materialising data."""
-    parquet = pq.ParquetFile(path)
     names = {name.lower(): name for name in parquet.schema_arrow.names}
-    fields = [
-        names[name] for name in ("datetime", "open", "high", "low", "close", "volume", "source")
-    ]
+    fields = [names[name] for name in ("datetime", *columns)]
     timestamp_type = parquet.schema_arrow.field(fields[0]).type
     if not pa.types.is_timestamp(timestamp_type):
         raise ValueError(f"{path.name}: expected a Parquet timestamp, got {timestamp_type}")
@@ -58,14 +55,25 @@ def read_window(path: Path, config: dict) -> tuple[pd.DataFrame, dict]:
         path, columns=fields, filters=[(fields[0], ">=", bounds[0]), (fields[0], "<", bounds[1])]
     ).to_pandas(ignore_metadata=True)
     frame.columns = frame.columns.str.lower()
-    timestamps = frame.pop("datetime").dt
+    timestamps = pd.DatetimeIndex(frame.pop("datetime"))
     if timestamps.tz is None:
         frame.index = timestamps.tz_localize(
             config["naive_timezone"], ambiguous="NaT", nonexistent="NaT"
-        )
+        ).tz_convert(NY)
     else:
         frame.index = timestamps.tz_convert(NY)
-    column = parquet.schema.names.index(fields[0])
+    return frame
+
+
+def read_window(path: Path, config: dict) -> tuple[pd.DataFrame, dict]:
+    """Read OHLCV for the quality pilot and record file provenance."""
+    parquet = pq.ParquetFile(path)
+    frame = read_core_window(
+        path, config, parquet, ("open", "high", "low", "close", "volume", "source")
+    )
+    datetime_field = next(name for name in parquet.schema.names if name.lower() == "datetime")
+    timestamp_type = parquet.schema_arrow.field(datetime_field).type
+    column = parquet.schema.names.index(datetime_field)
     counts = [
         parquet.metadata.row_group(i).column(column).statistics
         for i in range(parquet.num_row_groups)
@@ -251,7 +259,7 @@ def run(
     require_ingestion_approved(scope="hf_pilot")
     if retrieved_on < date(2026, 10, 6):
         raise ValueError("use exports from the provider's split-only rebuild (2026-10-06 onward)")
-    config = tomllib.loads(CONFIG.read_text())
+    config = load_pilot_config(CONFIG)
     candidates = {
         ticker: sector for sector, group in config["candidates"].items() for ticker in group
     }

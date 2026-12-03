@@ -1,7 +1,6 @@
 """Minimal prequential replay: predict first, then learn from released labels.
 
-This is the evaluation loop every adaptation policy runs through. It is kept
-deliberately small for v1; checkpointing and latency measurement come in Phase 5.
+This replay is exercised by the synthetic leakage tests.
 """
 
 from __future__ import annotations
@@ -52,8 +51,8 @@ def replay(panel: Panel, model: OnlinePredictor) -> NDArray[np.float64]:
     the current date. Labels are read only through ``LabelStore``, which raises on
     any premature access.
     """
-    dates = np.unique(panel.date_id)
-    rows = {int(d): np.flatnonzero(panel.date_id == d) for d in dates}
+    dates = np.unique(panel.step_id)
+    rows = {int(d): np.flatnonzero(panel.step_id == d) for d in dates}
     store = LabelStore({d: panel.responder[r] for d, r in rows.items()})
     preds = np.empty_like(panel.responder)
     for d in dates:

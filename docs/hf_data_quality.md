@@ -16,7 +16,7 @@
 | Rows after scheduled early closes, excluded | 76 | 53 |
 | Duplicate, invalid core, off-minute, backward or non-IEX rows | 0 | 0 |
 
-Every paired ticker had at least one valid print on each of the 252 scheduled sessions. Across both versions, 131,753 valid core minutes appeared only in Raw and zero appeared only in Clean. The largest shared gap was on **23 December 2024**, when the mean Raw gap across tickers hit **87.3%**. The provider documents an incomplete IEX HIST session on that day. June 3 also showed simultaneous gaps (19.9% mean Raw missingness), without an attributed cause here. Keep these gaps explicit and report their effects on forecast and label coverage. [Provider errata](https://hfdatalibrary.com/pages/issues).
+Every paired ticker had at least one valid print on each of the 252 scheduled sessions. Across both versions, 131,753 valid core minutes appeared only in Raw and zero appeared only in Clean. The largest shared gap was on **23 December 2024**, when the mean Raw gap across tickers hit **87.3%**. The provider documents an incomplete IEX HIST session on that day. June 3 also showed simultaneous gaps (19.9% mean Raw missingness). The timestamp investigation below distinguishes the two sessions. Keep these gaps explicit and report their effects on forecast and label coverage. [Provider errata](https://hfdatalibrary.com/pages/issues).
 
 All three known split checks (WMT, NVDA, AVGO) showed no large discontinuity in Raw. NVDA and AVGO also passed the same spot check in Clean. WMT Clean lacked a required edge observation. NVDA's cash dividend has observed endpoints in both versions. This check establishes endpoint availability for the dividend, with no inference about the size of its effect.
 
@@ -25,6 +25,28 @@ Across the 47 non-SPY candidates, higher-move SPY sessions had a mean Raw gap ra
 ![Daily mean gap rate in the 48-ticker paired audit](assets/hf_session_gaps.png)
 
 [Per-ticker tables and chart](hf_pilot_results.md) · [File provenance and hashes](hf_pilot_manifest.json).
+
+## Shared Raw gap investigation
+
+The audit projected only the `datetime` column from the 48 Raw Parquet files, bounded to the 2024 pilot. Each unique minute timestamp on the XNYS grid counted as present. Gaps are runs of absent minutes within one scheduled session, including at the edges. No prices, volume, returns or predictions enter these calculations.
+
+- **23 December 2024** accounts for 47 of the 48 ticker maxima. On that date 45 tickers had a longest gap of 337–341 minutes. The other three (AAPL, BAC and SPY) had isolated afternoon timestamps that interrupted the long runs. The pinned XNYS calendar in `exchange-calendars==4.13.4` gives 23 December a full 09:30–16:00 ET session (390 minutes). The scheduled 09:30–13:00 ET early close was on 24 December (210 minutes). The provider documents that IEX HIST largely ends at 10:22 ET on the 23rd, and Tiingo reports that IEX stopped trading for the rest of the day following a system issue. The evidence points to an IEX-wide interruption in the source data. [Provider errata](https://hfdatalibrary.com/pages/issues) · [Tiingo incident record](https://status.tiingo.com/cm518zb2k002y8w8g5ypluwif) · [2024 NYSE calendar](https://www.nyse.com/publicdocs/ICE_NYSE_2024_Yearly_Trading_Calendar.pdf).
+- **3 June 2024** accounts for the remaining ticker maximum (BAC, 232 minutes). Nine names (AMT, BA, BAC, CAT, COP, CVX, DIS, DOW and DUK) had a continuous missing tail starting at 12:06–12:08 ET. The other 39, including SPY, each had a longest gap under 60 minutes. The cause of this specific afternoon gap remains unconfirmed. Retain the session in the proposed panel and flag the nine affected ticker-sessions.
+
+Propose dropping **23 December only** from the future empirical panel, pending owner sign-off. Preserve the full-session denominator and the original 252-session eligibility audit. The table compares equal-ticker mean missing-minute percentages and the longest gap among all 48 tickers for each session. Quantiles are across sessions.
+
+| Session-level statistic | All 252 sessions | 251 sessions without 23 December |
+|---|---:|---:|
+| Mean gap rate, median | 4.58% | 4.57% |
+| Mean gap rate, 95th percentile | 8.47% | 8.33% |
+| Mean gap rate, 99th percentile | 9.99% | 9.69% |
+| Mean gap rate, maximum | 87.25% | 19.86% |
+| Longest ticker gap, median | 5 min | 5 min |
+| Longest ticker gap, 95th percentile | 9 min | 9 min |
+| Longest ticker gap, 99th percentile | 11.49 min | 10.50 min |
+| Longest ticker gap, maximum | 341 min | 234 min |
+
+Reproduce with `uv run python scripts/audit_hf_session_gaps.py data/hf --exclude 2024-12-23`.
 
 ## Frozen quality and liquidity criteria
 
@@ -57,3 +79,10 @@ Venue activity is an IEX coverage screen. Reported volumes cover IEX only. `clos
 [Private input setup and run command](../data/README.md). Keep the original archive date and retain the generated manifest alongside the source files. The CLI generates the per-ticker table, session and condition tables, Raw/Clean comparison, corporate-action flags and charts. The licensing register documents attribution and permitted uses. [Licensing register](data_licensing.md).
 
 Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the [IEX Historical Data Terms of Use](https://www.iex.io/legal/hist-data-terms).
+
+
+## Gate review — pending owner
+
+- **Screen interpretation.** The candidates were pre-selected for liquidity. Passing 48/48 confirms adequacy against the frozen thresholds. The screen did not discriminate among the candidates.
+- **Coverage sensitivity.** AMT, DUK, PLD, O, SO, COST and CAT have Raw one-minute coverage below 90%. Each has at least 99.3% five-minute coverage (rounded to one decimal). Propose reporting H1/H2 for the 48 eligible names and repeating the analysis for the 41-name panel that omits those seven. Keep session exclusions, folds, model policies and inference settings identical across panels. Use the full panel for the primary analysis. The audit also found GS at 89.05% one-minute and 99.62% five-minute coverage. For owner review, propose a 40-name sensitivity that also omits GS and covers every ticker below 90%. Both sensitivities are specified before predictive results are available.
+- **Venue volume.** All observed volume is IEX-only. The code uses it for validating bars and the eligibility-only IEX dollar-volume proxy. The pilot omits that proxy from exported session diagnostics. The intraday synthetic controls use unit weights, and the repo has no empirical feature or weighting pipeline. The proposed protocol excludes IEX volume from predictive inputs and weights.

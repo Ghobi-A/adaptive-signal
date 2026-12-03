@@ -1,7 +1,7 @@
 """Synthetic financial panels with known ground truth.
 
-Every scenario returns a date x symbol panel shaped like the competition data
-(date_id, symbol_id, weight, features, responder). The true coefficients are
+Every scenario returns a date x symbol panel with an integer synthetic clock
+(step_id, symbol_id, weight, features, responder). The true coefficients are
 returned too, so methods can be validated against a known mechanism. Synthetic
 results say nothing about real markets.
 
@@ -26,9 +26,9 @@ SCENARIOS: tuple[Scenario, ...] = ("stationary", "gradual", "abrupt", "noise")
 
 @dataclass(frozen=True)
 class Panel:
-    """Flat, row-ordered panel. Rows are sorted by (date_id, symbol_id)."""
+    """Flat, row-ordered panel. Rows are sorted by (step_id, symbol_id)."""
 
-    date_id: NDArray[np.int64]
+    step_id: NDArray[np.int64]
     symbol_id: NDArray[np.int64]
     weight: NDArray[np.float64]
     features: NDArray[np.float64]
@@ -77,11 +77,11 @@ def make_panel(
     rng = np.random.default_rng(seed)
     betas = _betas(scenario, n_dates, n_features, rng, break_frac)
     n = n_dates * n_symbols
-    date_id = np.repeat(np.arange(n_dates, dtype=np.int64), n_symbols)
+    step_id = np.repeat(np.arange(n_dates, dtype=np.int64), n_symbols)
     symbol_id = np.tile(np.arange(n_symbols, dtype=np.int64), n_dates)
     x = rng.normal(0, 1, (n, n_features))
-    signal = np.einsum("ij,ij->i", x, betas[date_id])
+    signal = np.einsum("ij,ij->i", x, betas[step_id])
     noise = rng.normal(0, np.sqrt(1 / signal_to_noise), n)
     y = np.clip(signal + noise, -5 / np.sqrt(signal_to_noise), 5 / np.sqrt(signal_to_noise))
     w = rng.gamma(2.0, 1.0, n)
-    return Panel(date_id, symbol_id, w, x, y, betas)
+    return Panel(step_id, symbol_id, w, x, y, betas)

@@ -5,12 +5,12 @@ import getpass
 import shutil
 import sys
 import time
-import tomllib
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from adaptive_signal.data.gate import require_ingestion_approved
+from adaptive_signal.data.pilot_config import CONFIG, load_pilot_config
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -54,7 +54,7 @@ def main() -> None:
     key = getpass.getpass("HF Data Library API key (input hidden): ").strip()
     if not key:
         parser.error("a key from your verified HF Data Library account is required")
-    config = tomllib.loads((ROOT / "configs" / "hf_pilot.toml").read_text())
+    config = load_pilot_config(CONFIG)
     tickers = [ticker for group in config["candidates"].values() for ticker in group]
     args.output.mkdir(parents=True, exist_ok=True)
     for ticker in tickers:

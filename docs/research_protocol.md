@@ -32,7 +32,7 @@ Dates below are half-open NYSE session ranges. The 2024 quality window can also 
 | Dev 3 | 2024-01-01 to 2026-01-01 | 2026-01-01 to 2026-04-01 |
 | Final locked fold | 2024-01-01 to 2026-04-01 | 2026-04-01 to 2026-10-01 |
 
-At every split boundary, require initial training rows to have both origin and actual maturity strictly before the evaluation boundary. Purge labels whose target window touches or crosses the split. Require evaluation labels to mature within the evaluation window. Same-session horizons already prohibit transit across a session boundary, but test the purge independently at an intraday boundary. The earlier integer-date scaffold in [configs/splits.toml](../configs/splits.toml) stays locked and is for legacy tests. This PR creates no empirical holdout entry point.
+At every split boundary, require initial training rows to have both origin and actual maturity strictly before the evaluation boundary. Purge labels whose target window touches or crosses the split. Require evaluation labels to mature within the evaluation window. Same-session horizons already prohibit transit across a session boundary, but test the purge independently at an intraday boundary. The Jane Street split file is retained as [historical documentation](../configs/archive/splits_janestreet.toml). The empirical holdout stays locked pending protocol freeze.
 
 ## Model policies and inference
 

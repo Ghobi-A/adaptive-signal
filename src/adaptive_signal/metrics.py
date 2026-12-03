@@ -61,10 +61,10 @@ class DailySums:
 
 
 def daily_sums(
-    date_id: ArrayLike, y: ArrayLike, pred_a: ArrayLike, pred_b: ArrayLike, w: ArrayLike
+    session_id: ArrayLike, y: ArrayLike, pred_a: ArrayLike, pred_b: ArrayLike, w: ArrayLike
 ) -> DailySums:
     """Collapse row-level predictions of A and B on the same rows into per-day sums."""
-    d = np.asarray(date_id, dtype=np.int64)
+    d = np.asarray(session_id, dtype=np.int64)
     y_, a_, b_, w_ = _as_float(y), _as_float(pred_a), _as_float(pred_b), _as_float(w)
     if not (d.shape == y_.shape == a_.shape == b_.shape == w_.shape):
         raise ValueError("all inputs must have the same shape")

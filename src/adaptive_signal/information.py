@@ -1,8 +1,8 @@
-"""Delayed-label information contract.
+"""One-step label delay for the synthetic leakage tests.
 
-Rule (see docs/information_contract.md): responders for date d are revealed only
-once processing of date d + LABEL_LAG has begun. A predictor working on date t may
-use features of dates <= t and labels of dates <= t - LABEL_LAG, and nothing else.
+Synthetic rule: responders for date d are revealed only
+once processing of date d + SYNTHETIC_DELAY has begun. A predictor working on date t may
+use features of dates <= t and labels of dates <= t - SYNTHETIC_DELAY, and nothing else.
 
 ``LabelStore`` enforces the rule at run time: any read of a label that is not yet
 released raises, so leakage fails loudly instead of inflating scores.
@@ -15,10 +15,8 @@ from collections.abc import Iterable
 import numpy as np
 from numpy.typing import NDArray
 
-LABEL_LAG = 1
-"""Labels of date d are available from date d + LABEL_LAG (one date_id, per the
-competition's lag data). To be re-confirmed against the official documentation
-before real-data ingestion."""
+SYNTHETIC_DELAY = 1
+"""Delay measured in synthetic steps."""
 
 
 class LeakageError(RuntimeError):
@@ -37,25 +35,25 @@ class LabelStore:
         """The date currently being predicted."""
         return self._now
 
-    def advance(self, date_id: int) -> None:
-        """Move the clock forward to ``date_id``. Time cannot go backwards."""
-        if self._now is not None and date_id < self._now:
-            raise LeakageError(f"clock cannot move backwards ({self._now} -> {date_id})")
-        self._now = date_id
+    def advance(self, step_id: int) -> None:
+        """Move the clock forward to ``step_id``. Time cannot go backwards."""
+        if self._now is not None and step_id < self._now:
+            raise LeakageError(f"clock cannot move backwards ({self._now} -> {step_id})")
+        self._now = step_id
 
-    def is_released(self, date_id: int) -> bool:
-        """Return whether labels for ``date_id`` are visible at the current time."""
-        return self._now is not None and date_id <= self._now - LABEL_LAG
+    def is_released(self, step_id: int) -> bool:
+        """Return whether labels for ``step_id`` are visible at the current time."""
+        return self._now is not None and step_id <= self._now - SYNTHETIC_DELAY
 
-    def get(self, date_id: int) -> NDArray[np.float64]:
-        """Return labels for ``date_id`` or raise ``LeakageError`` if not released."""
-        if not self.is_released(date_id):
-            raise LeakageError(f"labels for date {date_id} not released at date {self._now}")
-        return self._labels[date_id]
+    def get(self, step_id: int) -> NDArray[np.float64]:
+        """Return labels for ``step_id`` or raise ``LeakageError`` if not released."""
+        if not self.is_released(step_id):
+            raise LeakageError(f"labels for date {step_id} not released at date {self._now}")
+        return self._labels[step_id]
 
     def newly_released(self) -> Iterable[int]:
         """Dates whose labels became available exactly at the current time."""
         if self._now is None:
             return ()
-        d = self._now - LABEL_LAG
+        d = self._now - SYNTHETIC_DELAY
         return (d,) if d in self._labels else ()
