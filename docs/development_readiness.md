@@ -1,0 +1,29 @@
+# Adaptive Signal development readiness
+
+**Decision pending.** The quality pilot cleared the numerical panel screen. The empirical protocol and ingestion gate still require owner review. This change validates feature and target mechanics on synthetic inputs. The repository has no development-set forecasts or estimates of financial predictability.
+
+## Data and quality findings
+
+The 30 November 2026 manifest records SHA-256 digests for 96 Raw/Clean files and a frozen 252-session screen. The archived results report 48 Raw passes across 11 equity sectors and five ETFs. The timestamp-only follow-up links 47 ticker maxima to 23 December 2024, a 390-minute XNYS session. The maximum gap was 341 minutes. Omitting that session reduces the maximum session-level gap rate from 87.25% to 19.86%. June 3 remains in the proposed panel with nine affected ticker-sessions flagged. The cause of that partial interruption is unresolved. These observations come from the repository's archived audits. This change does not re-read the source files. See the [pilot](hf_data_quality.md), [manifest](hf_pilot_manifest.json), and [provider errata](https://hfdatalibrary.com/pages/issues).
+
+Use validated Raw timestamps and OHLC. Clean uses a centred 50-bar filter, which can make bar inclusion depend on future prices even when the price feature itself is trailing. The provider rebuilds split-adjusted history and derived daily variables retrospectively. Intraday ratios are invariant to a common multiplicative adjustment within a session. That property cannot establish point-in-time validity for within-session factor changes, revised bars or the universe itself. Before approving a development export, verify the captured release, retrieval date and hashes, audit corporate-action and ticker-identity continuity for the actual development dates, and record the source's retrospective-revision limits. Retain the original pilot hashes even if the latest files have changed. See the [provider methodology](https://hfdatalibrary.com/pages/docs) and [licensing register](data_licensing.md).
+
+The purposive panel conditions inference on established names and observed IEX outcomes. IEX prints and their observation density are venue-specific. The empirical question is predictive, so the study does not need a hypothetical P&L evaluation. Publish aggregate research evidence with attribution and keep source exports private under the project policy.
+
+## Research design
+
+The [proposed protocol](research_protocol.md) retains H1, the ageing of frozen forecasts, and H2, the paired incremental-versus-periodic RLS comparison on the same discounted objective. Structural-break evidence motivates the comparison without predicting its outcome on this panel. Conditional predictive-ability research also distinguishes average forecasting differences from state-dependent ones. Prespecify regime analyses and interpret them as secondary. Use zero as the R² reference, retain static baselines for context, and use paired whole-session blocks for H2 to keep overlapping horizons and shared market shocks together. Tuning must happen on a past-only subset before the evaluation being reported. Selecting on all three development folds and then pooling the same outcomes makes their interval exploratory. [Pesaran and Timmermann (2004)](https://doi.org/10.1016/S0169-2070(03)00068-2) · [Giacomini and White (2006)](https://doi.org/10.1111/j.1468-0262.2006.00718.x).
+
+The in-memory feature builder accepts one ticker-session of already validated minute closes. A feature becomes available at the right edge of its five-minute bin. The 5-, 15- and 30-minute log returns require every scheduled bin across the respective lookback. Thirty-minute realised variation is the sum of six squared five-minute log returns and measures recent price variability. Minutes since open represent intraday seasonality. The target is the 30-minute price return and matures at the right edge of its endpoint bin. Empty endpoints stay undefined. The optional terminal-minute rule filters label endpoints while holding the information set for predictors fixed. The split masks admit only labels maturing strictly before their partition's upper boundary. During replay, the existing exact-maturity clock requires simultaneous predictions before label release.
+
+## Owner decisions and execution blockers
+
+1. Accept the signed-in pilot and its fixed 48-name panel. Approve the proposed 23 December exclusion for empirical work, keep 3 June flagged, and specify whether to run both sensitivity panels or only the threshold-complete 40-name panel.
+2. Approve a bounded development-only ingestion scope and make the authorised Raw exports available. The generic ingestion gate is closed. Preserve the holdout boundary at 1 April 2026 and verify the reader's date predicate on synthetic Parquet before using any data that straddle that date.
+3. Freeze the tuning schedule, primary H2 comparison and clock, before any empirical fitting. Record the development-only manifest and use a short runtime/RAM pilot before authorising a full primary run. The final holdout requires its own later decision.
+
+The current evidence supports a portfolio case study about data quality and leakage controls. Evidence for adaptation, its uncertainty and heterogeneity, and its runtime cost requires the development run. The proposed contribution is a controlled empirical benchmark. Algorithmic novelty has not been established.
+
+Elkassabgi, Ahmed (2026). *HF Data Library: High-Frequency U.S. Equity Data (1-Minute OHLCV)*. [Zenodo](https://doi.org/10.5281/zenodo.19501604). Pilot exports retrieved 30 November 2026. The archived audits locally validate and aggregate the provider bars.
+
+Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the [IEX Historical Data Terms of Use](https://www.iex.io/legal/hist-data-terms).
