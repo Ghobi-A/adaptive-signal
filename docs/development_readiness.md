@@ -1,6 +1,6 @@
 # Adaptive Signal development readiness
 
-**Decision pending.** The quality pilot cleared the numerical panel screen. The empirical protocol and ingestion gate still require owner review. This change validates feature and target mechanics on synthetic inputs. The repository has no development-set forecasts or estimates of financial predictability.
+**Development approved.** The owner approved the fixed panel and development-only Raw access on 3 December 2026. The feature, ingestion and primary replay components are tested on synthetic inputs. Verified account exports have yet to be supplied.
 
 ## Data and quality findings
 
@@ -16,11 +16,15 @@ The [proposed protocol](research_protocol.md) retains H1, the ageing of frozen f
 
 The in-memory feature builder accepts one ticker-session of already validated minute closes. A feature becomes available at the right edge of its five-minute bin. The 5-, 15- and 30-minute log returns require every scheduled bin across the respective lookback. Thirty-minute realised variation is the sum of six squared five-minute log returns and measures recent price variability. Minutes since open represent intraday seasonality. The target is the 30-minute price return and matures at the right edge of its endpoint bin. Empty endpoints stay undefined. The optional terminal-minute rule filters label endpoints while holding the information set for predictors fixed. The split masks admit only labels maturing strictly before their partition's upper boundary. During replay, the existing exact-maturity clock requires simultaneous predictions before label release.
 
-## Owner decisions and execution blockers
+## Frozen primary development comparison
 
-1. Accept the signed-in pilot and its fixed 48-name panel. Approve the proposed 23 December exclusion for empirical work, keep 3 June flagged, and specify whether to run both sensitivity panels or only the threshold-complete 40-name panel.
-2. Approve a bounded development-only ingestion scope and make the authorised Raw exports available. The generic ingestion gate is closed. Preserve the holdout boundary at 1 April 2026 and verify the reader's date predicate on synthetic Parquet before using any data that straddle that date.
-3. Freeze the tuning schedule, primary H2 comparison and clock, before any empirical fitting. Record the development-only manifest and use a short runtime/RAM pilot before authorising a full primary run. The final holdout requires its own later decision.
+Use all 48 names for the primary panel and the threshold-complete 40-name panel as the sole coverage sensitivity. Omit AMT, DUK, PLD, O, SO, COST, CAT and GS in that sensitivity. Exclude 23 December 2024 from empirical replay and retain 3 June with the nine affected ticker-sessions flagged. The original eligibility denominator stays at 252 sessions.
+
+Use the three chronological development folds in the protocol. Fix rather than tune the primary H2 settings: a unit ridge penalty including intercept, fixed per-feature divisors of 0.001 for the three returns, 0.00001 for realised variation and 390 minutes for session time. Discount once per nonempty label release by a factor of two raised to −1/1440, corresponding to a 20-session half-life at 72 releases per complete session. Refresh the periodic snapshot at the first eligible decision in each 20-scheduled-session block. Freeze a third snapshot at the first evaluation decision and use zero as the common R² reference. All policies use identical information and label-release ordering. Keep the protocol’s paired five-session block comparison and sensitivity lengths. The primary settings were chosen before empirical forecasts and require no development tuning.
+
+The reader bounds timestamp selection to dates before 1 April 2026 and rejects tickers outside the panel. The replay component expects prevalidated, complete-feature rows from one fold. The development driver reports aggregate fold scores, paired bootstrap intervals and grid, forecast and scored coverage counts. A development provenance manifest and empirical results remain pending. Use an authorised bounded Raw export with a recorded provider revision and hash, then verify action and ticker continuity. The final holdout requires separate approval.
+
+With verified exports in a private folder, run `uv run python -m adaptive_signal.run_development data/hf`. Add `--sensitivity` for the 40-name panel. The CLI writes aggregate JSON to standard output.
 
 The current evidence supports a portfolio case study about data quality and leakage controls. Evidence for adaptation, its uncertainty and heterogeneity, and its runtime cost requires the development run. The proposed contribution is a controlled empirical benchmark. Algorithmic novelty has not been established.
 

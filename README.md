@@ -2,7 +2,7 @@
 
 Adaptive Signal is a quantitative ML research benchmark for predictive signal decay and online adaptation under financial distribution shift.
 
-**Status** · Data-quality and methodology case study. The 2024 quality screen cleared 48 of 48 candidates. The timestamp follow-up identifies an incomplete IEX session, and synthetic checks cover causal feature construction and label maturity. Empirical fitting awaits owner review. [Development readiness](docs/development_readiness.md).
+**Status** · Data-quality and methodology case study. The 2024 quality screen cleared 48 of 48 candidates. The timestamp follow-up identifies an incomplete IEX session, and synthetic checks cover causal feature construction and label maturity. Development access is approved. Empirical fitting awaits verified Raw exports. [Development readiness](docs/development_readiness.md).
 
 | Hypothesis | Comparison |
 |---|---|
